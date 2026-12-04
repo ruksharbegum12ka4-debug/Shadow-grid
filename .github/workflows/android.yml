@@ -1,17 +1,56 @@
-{
-  "name": "shadow-grid",
-  "version": "1.0.0",
-  "private": true,
-  "description": "SHADOW GRID - Think Beyond",
-  "scripts": {
-    "build": "mkdir -p www && cp index.html www/index.html"
-  },
-  "dependencies": {
-    "@capacitor/core": "8.6.3",
-    "@capacitor/android": "8.6.3",
-    "@capacitor-community/admob": "8.5.1"
-  },
-  "devDependencies": {
-    "@capacitor/cli": "8.6.3"
-  }
-}
+
+name: Build SHADOW GRID APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web game
+        run: npm run build
+
+      - name: Add Android
+        run: npx cap add android
+
+      - name: Configure AdMob App ID
+        run: |
+          sed -i '/<application[ >]/a\        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-4492603850536381~4576845617" />' android/app/src/main/AndroidManifest.xml
+
+      - name: Sync Android
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHADOW-GRID-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
