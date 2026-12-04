@@ -102,7 +102,7 @@ try{Object.assign(save,JSON.parse(localStorage.getItem('shadowgrid1')||'{}'))}ca
 const persist=()=>{try{localStorage.setItem('shadowgrid1',JSON.stringify(save))}catch(e){}};
 const $=id=>document.getElementById(id);
 const prog=()=>save[save.mode];
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));void document.body.offsetWidth;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='menu')refreshMenu();if(id==='sel')buildSel();if(id==='game')fit();stag(id)}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));void document.body.offsetWidth;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='menu')refreshMenu();if(id==='sel')buildSel();if(id==='game')fit();if(window.admobMenuChanged)window.admobMenuChanged(id);stag(id)}
 function stag(id){let i=0;document.querySelectorAll('#'+id+' h1,#'+id+' .tag,#'+id+' .seg,#'+id+' .top>*,#'+id+' .bar>*,#'+id+' .col>.btn,#'+id+' .col>div:not(.seg)').forEach(e=>{e.style.animationDelay=(i++*70)+'ms'})}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 
@@ -241,7 +241,7 @@ function win(){
   $('ov').innerHTML=`<h2 style="color:var(--cyan)">LEVEL CLEAR!</h2><div class="stars">${[1,2,3].map(i=>'<span class="st'+(i<=s?' on':'')+'" style="animation-delay:'+(.3+i*.28)+'s">★</span>').join('')}</div><div class="gold big">+${gain} COINS</div><div class="sub">${G.moves} MOVES · LEVEL ${cur}</div>
   ${nxt?'<button class="btn" id="oN">NEXT LEVEL ▶</button>':'<div class="tag">ALL 300 LEVELS DONE!</div>'}<button class="btn m" id="oR">REPLAY</button><button class="btn sm" id="oL">LEVELS</button>`;
   $('ov').classList.add('on');
-  wrapCard();confetti();if(nxt)$('oN').onclick=()=>startLevel(cur+1);
+  wrapCard();confetti();if(nxt)$('oN').onclick=()=>{if(window.admobMaybeShowInterstitial)window.admobMaybeShowInterstitial(()=>startLevel(cur+1));else startLevel(cur+1)};
   $('oR').onclick=()=>startLevel(cur);$('oL').onclick=()=>show('sel');
 }
 function lose(){snd('lose');
@@ -250,13 +250,37 @@ function lose(){snd('lose');
 }
 $('bRe').onclick=()=>startLevel(cur);
 $('bMenu').onclick=()=>show('sel');$('gBack').onclick=()=>show('sel');
-$('bHint').onclick=()=>{
+function revealHint(){
+  if(!G||G.over)return false;
+  const bad=Object.values(G.m).filter(m=>m.path&&(m.rot&1)!==m.sol);
+  if(!bad.length)return false;
+  snd('hint');
+  const m=bad[Math.floor(Math.random()*bad.length)];G.hint=m.x+','+m.y;
+  toast('Rotate the glowing mirror');
+  return true;
+}
+function paidHint(){
   if(!G||G.over)return;
   const bad=Object.values(G.m).filter(m=>m.path&&(m.rot&1)!==m.sol);
   if(!bad.length)return;
   if(save.coins<HINT){snd('err');toast('Need '+HINT+' coins for a hint');return}
-  save.coins-=HINT;persist();updHud();snd('hint');
-  const m=bad[Math.floor(Math.random()*bad.length)];G.hint=m.x+','+m.y;toast('Rotate the glowing mirror');
+  save.coins-=HINT;persist();updHud();revealHint();
+}
+let coinHintArmed=false;
+$('bHint').textContent='▶ AD HINT';
+$('bHint').onclick=async()=>{
+  if(!G||G.over)return;
+  if(coinHintArmed){coinHintArmed=false;$('bHint').textContent='▶ AD HINT';paidHint();return}
+  if(window.admobWatchHint){
+    toast('Loading rewarded ad...');
+    const earned=await window.admobWatchHint();
+    if(earned){revealHint();return}
+    coinHintArmed=true;
+    $('bHint').textContent='💡 HINT · 15 COINS';
+    toast('Ad not completed. Tap again to use 15 coins');
+    return;
+  }
+  paidHint();
 };
 
 function wrapCard(){const o=$('ov'),c=document.createElement('div');c.className='card';while(o.firstChild)c.appendChild(o.firstChild);o.appendChild(c)}
@@ -333,4 +357,5 @@ function frame(t){
 fit();requestAnimationFrame(frame);refreshMenu();
 const sp=$('splash'),endSp=()=>{if(sp.classList.contains('out'))return;sp.classList.add('out');show('menu');setTimeout(()=>sp.remove(),600)};
 sp.onclick=endSp;setTimeout(endSp,2800);
-</script></body></html>
+</script><script src="admob.js"></script>
+</body></html>

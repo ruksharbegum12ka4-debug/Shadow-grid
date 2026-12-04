@@ -1,10 +1,10 @@
 {
   "name": "shadow-grid",
-   "version": "1.0.1",
+  "version": "1.0.1",
   "private": true,
   "description": "SHADOW GRID - Think Beyond",
   "scripts": {
-    "build": "mkdir -p www && cp index.html www/index.html"
+    "build": "mkdir -p www && cp index.html www/index.html && esbuild admob.js --bundle --format=iife --platform=browser --outfile=www/admob.js"
   },
   "dependencies": {
     "@capacitor/core": "8.6.3",
@@ -12,6 +12,7 @@
     "@capacitor-community/admob": "8.5.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.3"
+    "@capacitor/cli": "8.6.3",
+    "esbuild": "^0.25.0"
   }
 }
